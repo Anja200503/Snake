@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu Snake</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            padding: 20px;
+        }
+        
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        .game-header {
+            text-align: center;
+            width: 100%;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+        }
+        
+        .game-board {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 1/1;
+            background-color: #0a1929;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+        }
+        
+        .buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 8px;
+            background-color: #2e7d32;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        
+        button:hover {
+            background-color: #1b5e20;
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        #start-btn {
+            background-color: #1976d2;
+        }
+        
+        #start-btn:hover {
+            background-color: #1565c0;
+        }
+        
+        #restart-btn {
+            background-color: #d32f2f;
+        }
+        
+        #restart-btn:hover {
+            background-color: #c62828;
+        }
+        
+        .instructions {
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            width: 100%;
+        }
+        
+        .instructions h3 {
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .instructions p {
+            margin-bottom: 5px;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            border-radius: 10px;
+        }
+        
+        .game-over h2 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            color: #ff5252;
+        }
+        
+        .game-over p {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .mobile-controls {
+            display: none;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+            width: 200px;
+            height: 200px;
+            margin-top: 20px;
+        }
+        
+        .mobile-controls button {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            padding: 0;
+        }
+        
+        .up-btn {
+            grid-column: 2;
+            grid-row: 1;
+        }
+        
+        .left-btn {
+            grid-column: 1;
+            grid-row: 2;
+        }
+        
+        .right-btn {
+            grid-column: 3;
+            grid-row: 2;
+        }
+        
+        .down-btn {
+            grid-column: 2;
+            grid-row: 3;
+        }
+        
+        @media (max-width: 500px) {
+            .mobile-controls {
+                display: grid;
+            }
+            
+            .game-info {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1>Jeu Snake</h1>
+        </div>
+        
+        <div class="game-info">
+            <div class="score">Score: <span id="score">0</span></div>
+            <div class="high-score">Meilleur score: <span id="high-score">0</span></div>
+        </div>
+        
+        <div class="game-board">
+            <canvas id="game-canvas"></canvas>
+            <div id="game-over" class="game-over hidden">
+                <h2>Game Over!</h2>
+                <p>Score: <span id="final-score">0</span></p>
+                <button id="restart-btn">Rejouer</button>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="buttons">
+                <button id="start-btn">Commencer</button>
+                <button id="pause-btn">Pause</button>
+            </div>
+        </div>
+        
+        <div class="mobile-controls">
+            <button class="up-btn">↑</button>
+            <button class="left-btn">←</button>
+            <button class="right-btn">→</button>
+            <button class="down-btn">↓</button>
+        </div>
+        
+        <div class="instructions">
+            <h3>Instructions</h3>
+            <p>Utilisez les touches fléchées pour déplacer le serpent.</p>
+            <p>Mangez la nourriture (pomme rouge) pour grandir et marquer des points.</p>
+            <p>Évitez de heurter les murs ou votre propre queue.</p>
+        </div>
+    </div>
+
+    <script>
+        // Éléments du DOM
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const highScoreElement = document.getElementById('high-score');
+        const finalScoreElement = document.getElementById('final-score');
+        const startBtn = document.getElementById('start-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const gameOverScreen = document.getElementById('game-over');
+        
+        // Contrôles mobiles
+        const upBtn = document.querySelector('.up-btn');
+        const downBtn = document.querySelector('.down-btn');
+        const leftBtn = document.querySelector('.left-btn');
+        const rightBtn = document.querySelector('.right-btn');
+        
+        // Configuration du jeu
+        const gridSize = 20;
+        const gameSpeed = 150; // ms entre chaque mise à jour
+        
+        // Variables du jeu
+        let snake = [];
+        let food = {};
+        let direction = 'right';
+        let nextDirection = 'right';
+        let gameInterval;
+        let isPaused = true;
+        let score = 0;
+        let highScore = localStorage.getItem('snakeHighScore') || 0;
+        
+        // Initialisation du canvas
+        function initCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        
+        // Initialisation du jeu
+        function initGame() {
+            // Réinitialiser le serpent
+            snake = [
+                {x: 5, y: 10},
+                {x: 4, y: 10},
+                {x: 3, y: 10}
+            ];
+            
+            // Réinitialiser la direction
+            direction = 'right';
+            nextDirection = 'right';
+            
+            // Réinitialiser le score
+            score = 0;
+            scoreElement.textContent = score;
+            highScoreElement.textContent = highScore;
+            
+            // Générer la première nourriture
+            generateFood();
+            
+            // Dessiner le jeu initial
+            draw();
+        }
+        
+        // Générer de la nourriture à une position aléatoire
+        function generateFood() {
+            const maxX = Math.floor(canvas.width / gridSize) - 1;
+            const maxY = Math.floor(canvas.height / gridSize) - 1;
+            
+            food = {
+                x: Math.floor(Math.random() * maxX),
+                y: Math.floor(Math.random() * maxY)
+            };
+            
+            // Vérifier que la nourriture n'apparaît pas sur le serpent
+            for (let segment of snake) {
+                if (segment.x === food.x && segment.y === food.y) {
+                    generateFood();
+                    return;
+                }
+            }
+        }
+        
+        // Dessiner le jeu
+        function draw() {
+            // Effacer le canvas
+            ctx.fillStyle = '#0a1929';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Dessiner la nourriture
+            ctx.fillStyle = '#ff5252';
+            ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize, gridSize);
+            
+            // Dessiner le serpent
+            for (let i = 0; i < snake.length; i++) {
+                // Tête du serpent
+                if (i === 0) {
+                    ctx.fillStyle = '#4caf50';
+                } else {
+                    // Corps du serpent avec un dégradé
+                    const greenValue = 150 - (i * 5);
+                    ctx.fillStyle = `rgb(76, ${Math.max(greenValue, 50)}, 50)`;
+                }
+                
+                ctx.fillRect(snake[i].x * gridSize, snake[i].y * gridSize, gridSize, gridSize);
+                
+                // Bordures des segments
+                ctx.strokeStyle = '#0a1929';
+                ctx.strokeRect(snake[i].x * gridSize, snake[i].y * gridSize, gridSize, gridSize);
+            }
+        }
+        
+        // Mettre à jour le jeu
+        function update() {
+            if (isPaused) return;
+            
+            // Mettre à jour la direction
+            direction = nextDirection;
+            
+            // Calculer la nouvelle position de la tête
+            const head = {x: snake[0].x, y: snake[0].y};
+            
+            switch(direction) {
+                case 'up':
+                    head.y--;
+                    break;
+                case 'down':
+                    head.y++;
+                    break;
+                case 'left':
+                    head.x--;
+                    break;
+                case 'right':
+                    head.x++;
+                    break;
+            }
+            
+            // Vérifier les collisions avec les murs
+            if (
+                head.x < 0 || 
+                head.y < 0 || 
+                head.x >= canvas.width / gridSize || 
+                head.y >= canvas.height / gridSize
+            ) {
+                gameOver();
+                return;
+            }
+            
+            // Vérifier les collisions avec le corps du serpent
+            for (let i = 0; i < snake.length; i++) {
+                if (snake[i].x === head.x && snake[i].y === head.y) {
+                    gameOver();
+                    return;
+                }
+            }
+            
+            // Ajouter la nouvelle tête
+            snake.unshift(head);
+            
+            // Vérifier si le serpent a mangé la nourriture
+            if (head.x === food.x && head.y === food.y) {
+                // Augmenter le score
+                score += 10;
+                scoreElement.textContent = score;
+                
+                // Générer une nouvelle nourriture
+                generateFood();
+                
+                // Mettre à jour le meilleur score si nécessaire
+                if (score > highScore) {
+                    highScore = score;
+                    highScoreElement.textContent = highScore;
+                    localStorage.setItem('snakeHighScore', highScore);
+                }
+            } else {
+                // Retirer la queue si aucune nourriture n'a été mangée
+                snake.pop();
+            }
+            
+            // Redessiner le jeu
+            draw();
+        }
+        
+        // Gérer la fin du jeu
+        function gameOver() {
+            clearInterval(gameInterval);
+            finalScoreElement.textContent = score;
+            gameOverScreen.classList.remove('hidden');
+        }
+        
+        // Démarrer le jeu
+        function startGame() {
+            if (!isPaused) return;
+            
+            isPaused = false;
+            gameOverScreen.classList.add('hidden');
+            
+            if (!gameInterval) {
+                gameInterval = setInterval(update, gameSpeed);
+            }
+        }
+        
+        // Mettre le jeu en pause
+        function pauseGame() {
+            isPaused = !isPaused;
+            pauseBtn.textContent = isPaused ? 'Reprendre' : 'Pause';
+        }
+        
+        // Redémarrer le jeu
+        function restartGame() {
+            clearInterval(gameInterval);
+            gameInterval = null;
+            isPaused = true;
+            pauseBtn.textContent = 'Pause';
+            initGame();
+            startGame();
+        }
+        
+        // Gérer les événements clavier
+        function handleKeyDown(e) {
+            switch(e.key) {
+                case 'ArrowUp':
+                    if (direction !== 'down') nextDirection = 'up';
+                    break;
+                case 'ArrowDown':
+                    if (direction !== 'up') nextDirection = 'down';
+                    break;
+                case 'ArrowLeft':
+                    if (direction !== 'right') nextDirection = 'left';
+                    break;
+                case 'ArrowRight':
+                    if (direction !== 'left') nextDirection = 'right';
+                    break;
+                case ' ':
+                    pauseGame();
+                    break;
+            }
+        }
+        
+        // Événements
+        window.addEventListener('resize', initCanvas);
+        document.addEventListener('keydown', handleKeyDown);
+        
+        startBtn.addEventListener('click', startGame);
+        pauseBtn.addEventListener('click', pauseGame);
+        restartBtn.addEventListener('click', restartGame);
+        
+        // Contrôles mobiles
+        upBtn.addEventListener('click', () => { if (direction !== 'down') nextDirection = 'up'; });
+        downBtn.addEventListener('click', () => { if (direction !== 'up') nextDirection = 'down'; });
+        leftBtn.addEventListener('click', () => { if (direction !== 'right') nextDirection = 'left'; });
+        rightBtn.addEventListener('click', () => { if (direction !== 'left') nextDirection = 'right'; });
+        
+        // Initialisation
+        initCanvas();
+        initGame();
+    </script>
+</body>
+</html>
